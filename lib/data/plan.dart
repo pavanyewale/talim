@@ -9,14 +9,15 @@ class Item {
 
   final String id;
   final int sets;
-  final int? reps, secs, kg;
+  final int? reps, secs;
+  final num? kg;
 
   /// Sets alternate left and right.
   final bool side;
 
   Move get move => moves[id]!;
 
-  Item copyWith({int? reps, int? secs, int? kg}) => Item(id, sets,
+  Item copyWith({int? reps, int? secs, num? kg}) => Item(id, sets,
       reps: reps ?? this.reps, secs: secs ?? this.secs, kg: kg ?? this.kg, side: side);
 
   /// "3 × 10", "2 × 30 s" or "5 min".
@@ -25,7 +26,7 @@ class Item {
     if (s == null) return '$sets × $reps';
     if (side) return '${sets == 2 ? '' : '${sets ~/ 2} × '}$s s each side';
     if (sets > 1) return '$sets × $s s';
-    return s < 60 ? '$s s' : s % 60 == 0 ? '${s ~/ 60} min' : '${s ~/ 60}:${'${s % 60}'.padLeft(2, '0')} min';
+    return s % 60 == 0 ? '${s ~/ 60} min' : '$s s';
   }
 
   int get workSeconds => secs ?? reps! * 4;
@@ -67,9 +68,9 @@ class DayPlan {
   bool get isLight => RegExp('cardio|play|Rest|Walk').hasMatch(focus);
 
   List<Phase> get phases => [
-        if (warmUp.isNotEmpty) Phase('Warm-up', warmUp, yoga ? 8 : 15),
+        if (warmUp.isNotEmpty) Phase(yoga ? 'Settle in' : 'Warm-up', warmUp, yoga ? 8 : 15),
         if (work.isNotEmpty) Phase(yoga ? 'Poses' : 'Workout', work, yoga ? 8 : 60),
-        if (coolDown.isNotEmpty) Phase('Cool-down', coolDown, yoga ? 8 : 10),
+        if (coolDown.isNotEmpty) Phase(yoga ? 'Relax' : 'Cool-down', coolDown, yoga ? 8 : 10),
       ];
 
   int get minutes => phases.fold(0, (t, p) => t + p.minutes);
@@ -92,10 +93,13 @@ const levelNames = ['Beginner', 'Intermediate', 'Pro'];
 
 // ---------------------------------------------------------- building blocks
 
-Item _reps(String id, int sets, int reps, [int? kg]) => Item(id, sets, reps: reps, kg: kg);
+Item _reps(String id, int sets, int reps, [num? kg]) => Item(id, sets, reps: reps, kg: kg);
 Item _secs(String id, int sets, int secs) => Item(id, sets, secs: secs);
 Item _mins(String id, int minutes) => Item(id, 1, secs: minutes * 60);
-Item _sides(String id, int rounds, int secs) => Item(id, rounds * 2, secs: secs, side: true);
+Item _pose(String id, int secs, [int rounds = 1]) {
+  final sided = moves[id]!.sided;
+  return Item(id, sided ? rounds * 2 : rounds, secs: secs, side: sided);
+}
 
 /// Starting weight as a share of body weight.
 const _load = {
@@ -103,12 +107,12 @@ const _load = {
   'press': .08, 'raise': .04, 'curl': .07, 'lunge': .06, 'bsquat': .5,
   'bench': .4, 'rdl': .4,
 };
-const _dumbbell = {'press', 'raise', 'curl', 'lunge'};
+const dumbbellMoves = {'press', 'raise', 'curl', 'lunge'};
 const barbellMoves = {'bsquat', 'bench', 'rdl'};
 const _lower = {'legpress', 'legext', 'bsquat', 'rdl', 'lunge'};
 
 /// A careful starting weight, or null for moves without one.
-int? startingWeight(UserProfile u, String id) {
+num? startingWeight(UserProfile u, String id) {
   final share = _load[id];
   if (share == null) return null;
   final band = u.band, minor = u.age < 18;
@@ -125,13 +129,16 @@ int? startingWeight(UserProfile u, String id) {
       ? (minor || u.gender == Gender.male ? 1.0 : _lower.contains(id) ? .85 : .7)
       : _lower.contains(id) ? .85 : .7;
   final v = (u.kg ?? 0) * share * byAge * byLevel * byGender;
-  if (_dumbbell.contains(id)) return math.max(2, math.min(v.floor(), band == AgeBand.teen ? 4 : 40));
-  if (barbellMoves.contains(id)) return math.max(20, (v / 5).floor() * 5);
+  if (dumbbellMoves.contains(id)) return math.max(2, math.min(v.floor(), band == AgeBand.teen ? 4 : 40));
+  if (barbellMoves.contains(id)) {
+    final kg = math.max(20.0, (v / 2.5).floor() * 2.5);
+    return kg % 1 == 0 ? kg.toInt() : kg;
+  }
   return math.max(10, (v / 5).floor() * 5);
 }
 
 /// How much the +/- buttons change a weight.
-int weightStep(String id) => _dumbbell.contains(id) ? 1 : 5;
+num weightStep(String id) => dumbbellMoves.contains(id) ? 1 : barbellMoves.contains(id) ? 2.5 : 5;
 
 // -------------------------------------------------------------------- plans
 
@@ -147,7 +154,7 @@ List<DayPlan> makePlan(UserProfile u) {
       final light = [for (var i = 0; i < 6; i++) if (gym[i].isLight) i];
       // Six hard gym days leave no gap, so yoga takes the core day and Saturday.
       final swap = light.isEmpty ? const [3, 5] : light;
-      return [for (var i = 0; i < 7; i++) swap.contains(i) ? yoga[i] : gym[i]];
+      return [for (var i = 0; i < 7; i++) i == 6 || swap.contains(i) ? yoga[i] : gym[i]];
   }
 }
 
@@ -248,15 +255,15 @@ List<DayPlan> _gymWeek(UserProfile u) {
           rest(6),
         ];
       }
-      final jump = _secs(soft || mid ? 'march' : 'jacks', 2, 30), arms = _secs('circles', 2, 30);
+      final jump = soft || mid ? 'march' : 'jacks', arms = _secs('circles', 2, 30);
       final front = [_secs('cobra', 2, 30), _secs('child', 2, 30)];
       final legs = [_secs('quad', 2, 30), _secs('fold', 2, 30)];
       return [
         day(0, 'Chest and shoulders', 'bench', warm(arms), [r('bench', 4, 8), r('press', 3, 10), r('pushup', 3, 12), r('raise', 3, 12), r('pushdown', 3, 12)], front),
         day(1, 'Back and biceps', 'pulldown', warm(arms), [r('pulldown', 4, 10), r('row', 3, 10), r('rdl', 3, 10), r('curl', 3, 12)], [_secs('child', 2, 30), _secs('fold', 2, 30)]),
         day(2, 'Legs', squat, warm(r('squat', 2, 12)), [if (!mid) r('bsquat', 4, 8), r('legpress', 3, 10), r('legext', 3, 12), r('lunge', 3, 10)], legs),
-        day(3, 'Core and mobility', 'plank', warm(jump), [_secs('plank', 3, 40), r('crunch', 3, 15), r('pushup', 3, 10)], [...front, _secs('fold', 2, 30)]),
-        day(4, 'Upper body', 'row', [jump, arms], [r('row', 4, 10), r('press', 3, 10), r('pulldown', 3, 10), r('curl', 3, 12), r('pushdown', 3, 12)], front),
+        day(3, 'Core and mobility', 'plank', warm(_secs(jump, 2, 30)), [_secs('plank', 3, 40), r('crunch', 3, 15), r('pushup', 3, 10)], [...front, _secs('fold', 2, 30)]),
+        day(4, 'Upper body', 'row', [_secs(jump, 3, 30), arms], [r('row', 4, 10), r('press', 3, 10), r('pulldown', 3, 10), r('curl', 3, 12), r('pushdown', 3, 12)], front),
         day(5, 'Legs and core', 'legpress', warm(r('squat', 2, 12)), [r('legpress', 4, 10), r('rdl', 3, 10), r('lunge', 3, 10), r('crunch', 3, 15), _secs('plank', 3, 40)], legs),
         rest(6),
       ];
@@ -265,47 +272,53 @@ List<DayPlan> _gymWeek(UserProfile u) {
 
 List<DayPlan> _yogaWeek(UserProfile u) {
   final level = u.level, band = u.band;
-  DayPlan day(int i, String focus, String hero, List<Item> w, List<Item> m, List<Item> c) =>
-      DayPlan(i, focus, hero, w, m, c, yoga: true);
+  final kid = band == AgeBand.young || band == AgeBand.child, old = band == AgeBand.senior;
+  final hold = switch (band) {
+    AgeBand.young || AgeBand.child => const [15, 20, 20],
+    AgeBand.senior => const [15, 20, 30],
+    AgeBand.teen || AgeBand.youth => const [20, 25, 30],
+    _ => const [20, 30, 45],
+  }[level];
+  final rounds = kid ? 2 : old ? 3 : const [2, 3, 3][level];
+  DayPlan day(int i, String focus, String hero, List<Item> w, List<String> poses, List<Item> c) =>
+      DayPlan(i, focus, hero, w, [for (final id in poses) _pose(id, hold, rounds)], c, yoga: true);
 
-  if (band == AgeBand.senior) {
-    final hold = 20 + level * 5, n = level == 0 ? 1 : 2;
-    final warm = [_secs('breathe', 1, 60), _secs('chaircat', 2, 30)];
-    final calm = [_secs('chairfold', 2, 20), _secs('chairarms', 2, 20)];
-    // Everyone sits on the chair here; seated floor breathing needs level 1.
-    final start = level == 0 ? [_secs('chairarms', 2, 30), _secs('chaircat', 2, 30)] : warm;
-    DayPlan seated(int i) => day(i, 'Chair yoga', 'chairtwist', start,
-        [_secs('chairarms', 2, hold), _sides('chairtwist', n, hold), _secs('chairfold', 2, hold), if (level > 0) _sides('sidebend', 1, hold)], calm);
-    DayPlan steady(int i) => day(i, 'Balance and legs', 'mountain', start,
-        [_secs('mountain', 2, hold), _sides('sidebend', n, hold), if (level > 0) _sides('tree', 1, 15 + level * 5), if (level > 1) _sides('warrior1', 1, hold), _sides('chairtwist', 1, hold)], calm);
+  if (old) {
+    final open = [_pose('chairarms', 60), _pose('chairtwist', 20)], close = [_pose('chairarms', 60)];
+    DayPlan on(int i, String focus, String hero, List<String> poses) =>
+        day(i, focus, hero, open, poses.take(3 + level).toList(), close);
+    DayPlan chair(int i) => on(i, 'Chair yoga', 'chairtwist', const ['mountain', 'chairtwist', 'balance', 'sitstand', 'warrior1']);
+    DayPlan easy(int i) => on(i, 'Easy stretch', 'chairarms', const ['chairarms', 'chairtwist', 'mountain', 'balance', 'sitstand']);
     return [
-      seated(0), steady(1), seated(2), steady(3), seated(4), steady(5),
-      day(6, 'Rest and breathe', 'chairarms', const [], const [], [_secs('chairarms', 2, 30), _secs('chaircat', 2, 30), _secs('chairfold', 2, 30)]),
+      chair(0),
+      easy(1),
+      on(2, 'Steady balance', 'balance', const ['mountain', 'balance', 'sitstand', 'chairtwist', 'warrior1']),
+      easy(3),
+      chair(4),
+      easy(5),
+      day(6, 'Rest and breathe', 'chairarms', const [], const [], open),
     ];
   }
 
-  final young = band == AgeBand.young || band == AgeBand.child;
-  final hold = (young ? 15 : band == AgeBand.teen ? 20 : band == AgeBand.mid ? 25 : 30) + level * (young ? 5 : 10);
-  final n = level == 2 ? 2 : 1, sets = level == 0 ? 2 : 3;
-  final hard = math.min(hold, young ? 15 : 20 + level * 10);
-  final open = [_secs('breathe', 1, young ? 30 : 60), _secs('catcow', 2, 30)];
-  final close = [_secs('yogachild', 1, young ? 30 : 60), _secs('corpse', 1, young ? 60 : 120 + level * 60)];
-  Item two(String id) => _sides(id, n, hold);
-  Item one(String id, [int? secs]) => _secs(id, sets, secs ?? hold);
-  return [
-    day(0, 'Standing poses', 'warrior2', open, [one('mountain'), two('warrior2'), two('triangle'), one('chairpose', hard)], close),
-    day(1, 'Hips and hamstrings', 'downdog', open, [one('downdog'), one('seatfold'), two('triangle'), one('yogabridge')], close),
-    day(2, 'Balance', 'tree', open, [one('mountain'), two('tree'), two('sidebend'), two('warrior1')], close),
-    day(3, 'Core strength', 'boat', open, [one('yogaplank', hard), one('boat', hard), one('chairpose', hard), one('yogabridge')], close),
-    day(4, 'Back and twists', 'yogacobra', open, [one('yogacobra'), two('twist'), one('downdog'), one('seatfold')], close),
-    day(5, 'Full practice', 'warrior1', open, [one('downdog'), two('warrior1'), two('warrior2'), two('tree'), if (level > 0) one('boat', hard), two('twist')], close),
-    day(6, 'Rest and breathe', 'yogachild', const [], const [], [_secs('breathe', 1, 120), _secs('yogachild', 1, 60), _secs('corpse', 1, 180)]),
-  ];
+  final open = [_pose('seat', kid ? 20 : 60), _pose('catcow', kid ? 30 : 60)];
+  final close = [_pose('twist', 20), _pose('child', kid ? 20 : 45), _pose('savasana', kid ? 30 : const [60, 90, 120][level])];
+  DayPlan on(int i, String focus, String hero, List<String> poses) =>
+      day(i, focus, hero, open, poses.take(4 + level).toList(), close);
+  DayPlan strong(int i, String hero) => on(i, 'Strong and steady', hero, const ['chairp', 'warrior1', 'warrior2', 'plank', 'boat', 'bridge']);
+  DayPlan balance(int i) => on(i, kid ? 'Balance game' : 'Balance', 'tree', const ['mountain', 'tree', 'warrior2', 'triangle', 'dog', 'chairp']);
+  DayPlan hips(int i) => on(i, 'Open hips and back', 'triangle', const ['dog', 'triangle', 'cobra', 'bridge', 'fold', 'warrior1']);
+  DayPlan slow(int i) => on(i, 'Slow stretch', 'cobra', const ['fold', 'cobra', 'bridge', 'child', 'dog', 'triangle']);
+  DayPlan animal(int i) => on(i, 'Animal yoga', 'dog', const ['dog', 'cobra', 'tree', 'child', 'warrior2', 'boat']);
+  final rest = day(6, 'Rest and breathe', 'seat', const [], const [],
+      [_pose('seat', kid ? 30 : 120), _pose('child', kid ? 20 : 60), _pose('savasana', kid ? 30 : 120)]);
+  if (kid) return [animal(0), balance(1), animal(2), balance(3), animal(4), slow(5), rest];
+  if (level == 0) return [strong(0, 'warrior1'), slow(1), balance(2), slow(3), hips(4), slow(5), rest];
+  return [strong(0, 'warrior1'), balance(1), hips(2), slow(3), strong(4, 'warrior2'), level == 2 ? balance(5) : slow(5), rest];
 }
 
 /// Makes one day a little harder or lighter. Only reps and holds change, so a
 /// weight never goes up on its own.
-DayPlan tuneDay(DayPlan d, int steps, Map<String, int> weights) => d.mapItems((x) {
+DayPlan tuneDay(DayPlan d, int steps, Map<String, num> weights) => d.mapItems((x) {
       final own = x.kg == null ? null : weights[x.id];
       if (!d.work.contains(x) || (x.secs ?? 0) > 120) return x.copyWith(kg: own);
       return x.copyWith(
@@ -317,40 +330,49 @@ DayPlan tuneDay(DayPlan d, int steps, Map<String, int> weights) => d.mapItems((x
 
 /// Short reasons for the plan, shown before someone starts.
 List<(String, String)> explainPlan(UserProfile u, List<DayPlan> plan) {
-  final yoga = u.kind == Training.yoga;
-  final byAge = switch (u.band) {
-    _ when yoga => switch (u.band) {
-        AgeBand.young || AgeBand.child => 'Short holds and simple poses.',
-        AgeBand.teen || AgeBand.youth => 'Steady holds, with nothing forced.',
-        AgeBand.adult => 'Every pose in the plan is open to you.',
-        AgeBand.mid => 'Slightly shorter holds and gentle openings.',
-        AgeBand.senior => 'Chair poses and easy balance work.',
-      },
-    AgeBand.young || AgeBand.child => 'Bodyweight moves only, no heavy lifting.',
-    AgeBand.teen => 'Bodyweight first, light dumbbells, higher reps.',
-    AgeBand.youth => 'Light machines, higher reps, no barbells.',
-    AgeBand.adult => 'Machines and free weights are all open to you.',
-    AgeBand.mid => 'Longer warm-ups and balance work.',
-    AgeBand.senior => 'Chair and machine moves, with balance work.',
-  };
-  final gymDays = plan.where((d) => !d.yoga && !d.isLight).toList();
-  final yogaDays = plan.where((d) => d.yoga && !d.isRest).toList();
-  final String byLevel;
-  if (yoga) {
-    final secs = [for (final d in yogaDays) for (final x in d.work) x.secs!];
-    final lo = secs.reduce(math.min), hi = secs.reduce(math.max);
-    byLevel = '${yogaDays.length} yoga days a week, holds of ${lo == hi ? lo : '$lo to $hi'} seconds.';
-  } else {
-    final sets = [for (final d in gymDays) for (final x in d.work) if (x.reps != null) x.sets];
-    final lo = sets.reduce(math.min), hi = sets.reduce(math.max);
-    byLevel = '${gymDays.length} strength days${yogaDays.isEmpty ? ' a week' : ' and ${yogaDays.length} yoga days'}, ${lo == hi ? lo : '$lo to $hi'} sets each.';
-  }
-  return [
-    ('Age ${u.age}', byAge),
-    (levelNames[u.level], byLevel),
-    if (u.age >= 13 && !yoga)
+  final band = u.band, kid = band == AgeBand.young || band == AgeBand.child;
+  final yogaDays = plan.where((d) => d.yoga && d.work.isNotEmpty).toList();
+  final size = u.kg == null ? '${u.cm} cm' : '${u.cm} cm, ${u.kg} kg';
+
+  if (u.kind != Training.gym) {
+    final both = u.kind == Training.both;
+    final hold = [for (final d in yogaDays) for (final x in d.work) x.secs!].reduce(math.max);
+    return [
       (
-        u.kg == null ? '${u.cm} cm' : '${u.cm} cm, ${u.kg} kg',
+        'Age ${u.age}',
+        switch (band) {
+          AgeBand.young || AgeBand.child => 'Short, playful holds.',
+          AgeBand.teen || AgeBand.youth => 'Gentle holds and plenty of balance.',
+          AgeBand.adult => 'The full range of poses.',
+          AgeBand.mid => 'The full range of poses. Go at your own pace.',
+          AgeBand.senior => 'Chair and standing poses. Nothing on the floor.',
+        }
+      ),
+      if (both) ('Gym and yoga', '${plan.where((d) => !d.yoga).length} gym days and ${yogaDays.length} yoga days a week.'),
+      (levelNames[u.level], '${both ? '' : '${yogaDays.length} sessions a week. '}Yoga holds of $hold seconds.'),
+      if (both && !kid) (size, u.kg == null ? 'Gym weights start at the lightest setting.' : 'Light starting weights on gym days.'),
+    ];
+  }
+
+  final strength = plan.where((d) => d.focus != 'Move and play' && d.work.any((x) => x.reps != null)).toList();
+  final sets = [for (final d in strength) for (final x in d.work) if (x.reps != null) x.sets];
+  final lo = sets.reduce(math.min), hi = sets.reduce(math.max);
+  return [
+    (
+      'Age ${u.age}',
+      switch (band) {
+        AgeBand.young || AgeBand.child => 'Bodyweight moves only, no heavy lifting.',
+        AgeBand.teen => 'Bodyweight first, light dumbbells, higher reps.',
+        AgeBand.youth => 'Light machines, higher reps, no barbells.',
+        AgeBand.adult => 'Machines and free weights are all open to you.',
+        AgeBand.mid => 'Longer warm-ups and balance work.',
+        AgeBand.senior => 'Chair and machine moves, with balance on six days.',
+      }
+    ),
+    (levelNames[u.level], '${strength.length} strength days a week, ${lo == hi ? lo : '$lo to $hi'} sets each.'),
+    if (!kid)
+      (
+        size,
         u.kg == null
             ? 'Weights start at the lightest setting.'
             : u.needsLowImpact

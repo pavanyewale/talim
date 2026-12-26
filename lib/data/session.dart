@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 import 'moves.dart';
+import 'plan.dart';
 
-typedef SetLog = ({int? reps, int? secs, int? kg});
+typedef SetLog = ({int? reps, int? secs, num? kg});
 
 /// The sets done of one exercise.
 class ExerciseLog {
@@ -51,7 +52,7 @@ class ExerciseLog {
         seconds: j['seconds'] as int,
         sets: [
           for (final s in j['sets'] as List)
-            (reps: s['reps'] as int?, secs: s['secs'] as int?, kg: s['kg'] as int?)
+            (reps: s['reps'] as int?, secs: s['secs'] as int?, kg: s['kg'] as num?)
         ],
       );
 }
@@ -73,7 +74,11 @@ class Session {
   int get minutes => math.max(1, (items.fold(0, (t, x) => t + x.seconds) / 60).round());
   int get sets => items.fold(0, (t, x) => t + x.sets.length);
   int get reps => items.fold(0, (t, x) => t + x.sets.fold(0, (n, s) => n + (s.reps ?? 0)));
-  int get volume => items.fold(0, (t, x) => t + x.sets.fold(0, (n, s) => n + (s.reps ?? 0) * (s.kg ?? 0)));
+
+  /// Kilos lifted. Dumbbells count twice, one for each hand.
+  int get volume => items
+      .fold<num>(0, (t, x) => t + x.sets.fold<num>(0, (n, s) => n + (s.reps ?? 0) * (s.kg ?? 0)) * (dumbbellMoves.contains(x.id) ? 2 : 1))
+      .round();
   Set<String> get muscles => {for (final x in items) ...?moves[x.id]?.muscles};
 
   Map<String, Object?> toJson() => {

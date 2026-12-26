@@ -10,7 +10,7 @@ void main() {
 
   testWidgets('yoga timers run and switch sides by themselves', (t) async {
     await launch(t, const Size(390, 844), user: person(kind: Training.yoga));
-    await tap(t, 'Wed');
+    await tap(t, 'Tue');
     await shot(t, 'phone-30-yoga-day');
     await tap(t, 'Start yoga');
     for (var i = 0; i < 3; i++) {

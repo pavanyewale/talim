@@ -25,7 +25,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   late final AppStore _store = StoreScope.read(context);
   late final DayPlan _plan = _store.plan[widget.weekday];
   late final List<PlanStep> _steps = _plan.steps;
-  final Map<String, int> _kg = {};
+  final Map<String, num> _kg = {};
   late final Timer _clock;
 
   int _i = 0, _set = 1, _left = 0, _full = 60, _cue = 1;
@@ -40,7 +40,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Item get _item => _step.item;
   bool get _last => _i == _steps.length - 1 && _set >= _item.sets;
   bool get _rightSide => _item.side && _set.isEven;
-  int get _weight => _kg[_item.id] ?? _item.kg!;
+  num get _weight => _kg[_item.id] ?? _item.kg!;
 
   @override
   void initState() {
@@ -159,7 +159,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   void _changeWeight(int by) {
-    final next = math.max(0, _weight + by * weightStep(_item.id));
+    final next = math.max<num>(0, _weight + by * weightStep(_item.id));
     setState(() => _kg[_item.id] = next);
     _store.setWeight(_item.id, next);
   }

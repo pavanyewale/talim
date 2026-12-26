@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talim/data/plan.dart';
 import 'package:talim/data/store.dart';
 import 'package:talim/data/user.dart';
 
@@ -35,6 +36,20 @@ void main() {
     expect(again.progressFor(0), (weekday: 0, step: 3, set: 2));
     again.finishToday();
     expect(again.progressFor(0), isNull);
+  });
+
+  test('half kilos survive a restart, and dumbbells count for both hands', () {
+    final store = open()..saveUser(person());
+    final day = store.plan[0];
+    PlanStep step(String id) => day.steps.firstWhere((s) => s.item.id == id);
+    store
+      ..record(day, step('bench'), kg: 22.5)
+      ..record(day, step('press'), kg: 5)
+      ..setWeight('bench', 27.5);
+    final again = open(), log = again.session(now)!;
+    expect(log.items.first.detail(yoga: false), '1 set: 10 reps at 22.5 kg');
+    expect(log.volume, 225 + 10 * 5 * 2);
+    expect(again.plan[0].work[0].kg, 27.5);
   });
 
   test('how it felt changes the same day next week, not today', () {

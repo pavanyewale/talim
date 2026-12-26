@@ -24,7 +24,7 @@ class AppStore extends ChangeNotifier {
   final DateTime Function() _clock;
   UserProfile? _user;
   final Map<String, Session> _sessions = {};
-  final Map<String, int> _weights = {};
+  final Map<String, num> _weights = {};
 
   UserProfile? get user => _user;
   DateTime get now => _clock();
@@ -51,7 +51,7 @@ class AppStore extends ChangeNotifier {
     _sessions.addAll(read(_logKey, (j) => {
           for (final e in (j as Map<String, dynamic>).entries) e.key: Session.fromJson(e.value as Map<String, dynamic>)
         }) ?? {});
-    _weights.addAll(read(_weightKey, (j) => (j as Map<String, dynamic>).cast<String, int>()) ?? {});
+    _weights.addAll(read(_weightKey, (j) => (j as Map<String, dynamic>).cast<String, num>()) ?? {});
   }
 
   // --------------------------------------------------------------- profile
@@ -106,7 +106,7 @@ class AppStore extends ChangeNotifier {
     return [for (var i = 0; i < 7; i++) DateTime(n.year, n.month, n.day - today + i)];
   }
 
-  void setWeight(String id, int kg) {
+  void setWeight(String id, num kg) {
     _weights[id] = kg;
     _prefs.setString(_weightKey, jsonEncode(_weights));
   }
@@ -123,7 +123,7 @@ class AppStore extends ChangeNotifier {
   DateTime get lastDone => _sessions.isEmpty ? now : DateTime.parse(_sessions.keys.reduce((a, b) => a.compareTo(b) > 0 ? a : b));
 
   /// Adds one finished set to today.
-  void record(DayPlan day, PlanStep step, {int? kg}) {
+  void record(DayPlan day, PlanStep step, {num? kg}) {
     final x = step.item;
     final s = _sessions.putIfAbsent(dayKey(now), () => Session(weekday: day.weekday, focus: day.focus, yoga: day.yoga));
     if (s.weekday != day.weekday) {

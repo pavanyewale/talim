@@ -2,7 +2,7 @@
 class Move {
   const Move(this.name, this.gear, this.muscles, this.label, this.setup,
       this.out, this.back, this.watch,
-      {this.isYoga = false});
+      {this.isYoga = false, this.sided = false});
 
   final String name, gear, label;
   final Set<String> muscles;
@@ -10,10 +10,14 @@ class Move {
   /// Three steps in order, then the mistake to watch for.
   final String setup, out, back, watch;
 
-  /// Yoga poses hold in the middle and are drawn barefoot.
+  /// Poses that only appear in yoga. Their [gear] is the Sanskrit name or a chair.
   final bool isYoga;
+
+  /// In yoga, held once on the left and once on the right.
+  final bool sided;
 }
 
+/// The ids are the ones in assets/talim-3d/talim-3d.js.
 const Map<String, Move> moves = {
   'walk': Move('Brisk walk', 'Treadmill', {'calves', 'quads'}, 'Calves, thighs', 'Stand tall and let your arms swing.', 'Land on the heel, push off the toes.', 'Go faster until talking takes a little effort.', 'Holding the rails takes work away from your legs.'),
   'bike': Move('Easy cycling', 'Stationary bike', {'quads', 'hams'}, 'Thighs', 'Set the seat so your knee stays slightly bent at the bottom.', 'Push down through the ball of your foot.', 'Keep a steady, light pace.', 'Rocking hips mean the seat is too high.'),
@@ -43,27 +47,18 @@ const Map<String, Move> moves = {
   'sitstand': Move('Sit to stand', 'Sturdy chair', {'quads', 'glutes'}, 'Thighs, glutes', 'Sit near the front of the chair, feet flat.', 'Lean forward and stand up.', 'Lower slowly until you touch the seat.', 'Put the chair against a wall so it can’t slide.'),
   'balance': Move('One-leg balance', 'No equipment', {'quads', 'glutes'}, 'Balance, legs', 'Stand beside a wall or a chair.', 'Lift one foot and hold steady.', 'Look at one fixed point ahead.', 'Switch legs halfway. Hold on whenever you need to.'),
   'bridge': Move('Glute bridge', 'Floor mat', {'glutes', 'hams'}, 'Glutes, hamstrings', 'Lie back, knees bent, feet flat.', 'Push through your heels and lift your hips.', 'Lower slowly to the floor.', 'Stop when your body makes a straight line.'),
-  // Yoga
-  'mountain': Move('Mountain pose', 'Tadasana', {'quads', 'shoulders'}, 'Posture, legs', 'Stand tall, feet under your hips.', 'Breathe in and sweep your arms overhead.', 'Breathe out and lower them slowly.', 'Keep your ribs down and your shoulders soft.', isYoga: true),
-  'tree': Move('Tree pose', 'Vrikshasana', {'quads', 'glutes'}, 'Balance, legs', 'Shift your weight onto one foot.', 'Place the other foot on your inner thigh or calf.', 'Raise your arms and look at one still point.', 'Never press your foot into the side of your knee.', isYoga: true),
-  'sidebend': Move('Standing side bend', 'Urdhva hastasana', {'back', 'shoulders'}, 'Sides, shoulders', 'Stand tall and reach both arms up.', 'Lean to one side from your ribs.', 'Breathe into the long side.', 'Bend sideways only. Don’t tip forward.', isYoga: true),
-  'chairpose': Move('Chair pose', 'Utkatasana', {'quads', 'glutes'}, 'Thighs, glutes', 'Stand with your feet together, arms up.', 'Sit back as if onto a chair.', 'Keep your weight in your heels and breathe.', 'Your knees should not go far past your toes.', isYoga: true),
-  'warrior1': Move('Warrior one', 'Virabhadrasana I', {'quads', 'glutes', 'shoulders'}, 'Legs, shoulders', 'Step one foot back, heel down.', 'Bend your front knee over your ankle.', 'Reach up and turn your hips forward.', 'Shorten your stance if your lower back pinches.', isYoga: true),
-  'warrior2': Move('Warrior two', 'Virabhadrasana II', {'quads', 'glutes', 'shoulders'}, 'Legs, shoulders', 'Take a wide stance, front toes turned out.', 'Bend your front knee over your ankle.', 'Reach both arms wide and look past your hand.', 'Don’t let your front knee fall inward.', isYoga: true),
-  'triangle': Move('Triangle pose', 'Trikonasana', {'hams', 'abs'}, 'Hamstrings, sides', 'Stand wide with both legs straight.', 'Reach out over your front leg, then down.', 'Open your chest and reach your top arm up.', 'Rest your hand on your shin, never on your knee.', isYoga: true),
-  'downdog': Move('Downward dog', 'Adho mukha svanasana', {'hams', 'calves', 'shoulders'}, 'Hamstrings, shoulders', 'Start on hands and knees, toes tucked.', 'Lift your hips up and back.', 'Press your hands down and lengthen your back.', 'Bend your knees if your back rounds.', isYoga: true),
-  'catcow': Move('Cat and cow', 'Marjaryasana', {'back', 'abs'}, 'Spine, core', 'Hands under shoulders, knees under hips.', 'Breathe out and round your back up.', 'Breathe in, drop your belly and look ahead.', 'Move slowly. Stop before anything pinches.', isYoga: true),
-  'boat': Move('Boat pose', 'Navasana', {'abs', 'quads'}, 'Core, thighs', 'Sit with your knees bent and lean back a little.', 'Lift your feet and reach your arms forward.', 'Straighten your legs only if your back stays long.', 'Bend your knees when your lower back rounds.', isYoga: true),
-  'seatfold': Move('Seated forward fold', 'Paschimottanasana', {'hams', 'back'}, 'Hamstrings, back', 'Sit with your legs long in front of you.', 'Fold forward from your hips.', 'Hold your shins and soften on each breath out.', 'Don’t pull hard. Bend your knees if you need to.', isYoga: true),
-  'twist': Move('Seated twist', 'Parivrtta sukhasana', {'abs', 'back'}, 'Spine, core', 'Sit tall with your legs crossed.', 'Turn from your ribs, one hand behind you.', 'Grow taller as you breathe in.', 'Don’t use your arms to force the turn.', isYoga: true),
-  'breathe': Move('Seated breathing', 'Sukhasana', {}, 'Breath, calm', 'Sit tall with your hands on your knees.', 'Breathe in through your nose for four.', 'Breathe out for six.', 'If you feel dizzy, go back to normal breathing.', isYoga: true),
-  'corpse': Move('Final rest', 'Shavasana', {}, 'Whole body', 'Lie on your back, arms by your sides.', 'Let your feet fall open.', 'Let each breath out be long and easy.', 'Put a pillow under your knees if your back aches.', isYoga: true),
-  'yogachild': Move('Child’s pose', 'Balasana', {'back'}, 'Back', 'Kneel and sit back on your heels.', 'Reach your arms long in front of you.', 'Breathe into your lower back.', 'Put a towel under sore knees.', isYoga: true),
-  'yogacobra': Move('Cobra pose', 'Bhujangasana', {'back', 'abs'}, 'Back, front of body', 'Lie face down, hands beside your ribs.', 'Lift your chest with your elbows bent.', 'Keep your hips on the floor.', 'Stop before your lower back pinches.', isYoga: true),
-  'yogabridge': Move('Bridge pose', 'Setu bandhasana', {'glutes', 'hams'}, 'Glutes, hamstrings', 'Lie back, knees bent, feet flat.', 'Push through your feet and lift your hips.', 'Hold, and keep your knees apart.', 'Don’t turn your head while your hips are up.', isYoga: true),
-  'yogaplank': Move('Plank pose', 'Phalakasana', {'abs', 'shoulders'}, 'Core, shoulders', 'Hands under shoulders, body in one line.', 'Push the floor away and squeeze your legs.', 'Breathe slowly and hold the line.', 'Drop your knees when your hips start to sag.', isYoga: true),
-  'chairarms': Move('Seated arm raise', 'Sturdy chair', {'shoulders'}, 'Shoulders, posture', 'Sit tall near the front, feet flat.', 'Breathe in and sweep your arms up.', 'Breathe out and lower them slowly.', 'Only lift as high as feels easy.', isYoga: true),
-  'chairtwist': Move('Seated chair twist', 'Sturdy chair', {'abs', 'back'}, 'Spine, core', 'Sit tall with your feet flat.', 'Turn slowly and hold the back of the chair.', 'Look over your shoulder and breathe.', 'Don’t pull yourself round with your arms.', isYoga: true),
-  'chairfold': Move('Seated chair fold', 'Sturdy chair', {'back', 'hams'}, 'Back, hamstrings', 'Sit with your feet wide and flat.', 'Slide your hands down your legs.', 'Let your head hang and breathe.', 'Come up slowly so you don’t feel dizzy.', isYoga: true),
-  'chaircat': Move('Seated cat and cow', 'Sturdy chair', {'back', 'abs'}, 'Spine, core', 'Sit tall with your hands on your thighs.', 'Breathe out and round your back.', 'Breathe in and lift your chest.', 'Keep the movement small and slow.', isYoga: true),
+  'mountain': Move('Mountain pose', 'Tadasana', {'back', 'shoulders'}, 'Posture, shoulders', 'Stand tall, feet under your hips.', 'Breathe in and sweep your arms overhead.', 'Reach up and relax your shoulders.', 'Keep your ribs soft. Don’t lean back.', isYoga: true),
+  'tree': Move('Tree pose', 'Vrikshasana', {'quads', 'glutes', 'calves'}, 'Balance, legs', 'Stand tall and shift onto one leg.', 'Place your foot on your inner thigh or calf.', 'Press palms together overhead and breathe.', 'Never press your foot against your knee.', isYoga: true, sided: true),
+  'warrior1': Move('Warrior 1', 'Virabhadrasana I', {'quads', 'glutes', 'shoulders'}, 'Thighs, shoulders', 'Stand at the back of your mat.', 'Step forward, bend your front knee, arms up.', 'Press your back heel down and breathe.', 'Keep your front knee above your ankle.', isYoga: true, sided: true),
+  'warrior2': Move('Warrior 2', 'Virabhadrasana II', {'quads', 'glutes', 'shoulders'}, 'Thighs, shoulders', 'Take a wide stance, front toes out.', 'Bend your front knee and open your arms.', 'Look over your front hand and breathe.', 'Don’t let your front knee fall inward.', isYoga: true, sided: true),
+  'triangle': Move('Triangle pose', 'Trikonasana', {'hams', 'abs'}, 'Hamstrings, waist', 'Take a wide stance, arms out.', 'Reach out, then lower your hand to your shin.', 'Open your chest and breathe.', 'Rest your hand higher if your knee bends.', isYoga: true, sided: true),
+  'dog': Move('Downward dog', 'Adho Mukha Svanasana', {'hams', 'calves', 'shoulders'}, 'Hamstrings, shoulders', 'Start in a high plank.', 'Lift your hips up and back.', 'Press your hands down and breathe.', 'Bend your knees if your back rounds.', isYoga: true),
+  'catcow': Move('Cat and cow', 'Marjaryasana', {'back', 'abs'}, 'Spine', 'Hands under shoulders, knees under hips.', 'Breathe out and round your back up.', 'Breathe in, drop your belly and look ahead.', 'Move slowly, one breath each way.', isYoga: true),
+  'chairp': Move('Chair pose', 'Utkatasana', {'quads', 'glutes'}, 'Thighs, glutes', 'Stand with your feet together.', 'Sit back and reach your arms up.', 'Keep your weight in your heels and breathe.', 'Your knees should not pass your toes.', isYoga: true),
+  'boat': Move('Boat pose', 'Navasana', {'abs', 'quads'}, 'Core', 'Sit with your knees bent.', 'Lean back and lift your legs.', 'Lift your chest and breathe.', 'Keep your knees bent if your back rounds.', isYoga: true),
+  'seat': Move('Easy seat', 'Sukhasana', {'back'}, 'Posture, breathing', 'Sit with your legs crossed.', 'Breathe in slowly through your nose.', 'Breathe out slowly and relax your shoulders.', 'Sit on a cushion if your knees are high.', isYoga: true),
+  'twist': Move('Seated twist', 'Parivrtta Sukhasana', {'back', 'abs'}, 'Spine, waist', 'Sit tall with your legs crossed.', 'Turn, with one hand behind you.', 'Grow taller, then turn a little more.', 'Turn from your waist, not your neck.', isYoga: true, sided: true),
+  'savasana': Move('Resting pose', 'Savasana', {}, 'Whole body', 'Lie on your back, palms up.', 'Let your feet fall open.', 'Let your breathing slow down.', 'Put a cushion under your knees if your back aches.', isYoga: true),
+  'chairarms': Move('Chair reach', 'Sturdy chair', {'shoulders', 'back'}, 'Shoulders, posture', 'Sit tall, feet flat on the floor.', 'Breathe in and lift your arms.', 'Reach up and relax your neck.', 'Lift only as high as feels easy.', isYoga: true),
+  'chairtwist': Move('Chair twist', 'Sturdy chair', {'back', 'abs'}, 'Spine, waist', 'Sit tall near the front of the chair.', 'Turn and hold the back of the chair.', 'Breathe out and turn a little more.', 'Keep both feet flat on the floor.', isYoga: true, sided: true),
 };

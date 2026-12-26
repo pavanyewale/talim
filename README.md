@@ -26,13 +26,16 @@ own signing keys. The Android release build is signed with the debug key.
 | `lib/data/plan.dart` | Rules that turn a profile into a week |
 | `lib/data/moves.dart` | Exercise names and coaching text |
 | `lib/data/store.dart` | Profile, history and progress, saved on the device |
-| `lib/figure/` | The 3D guide: poses, equipment and the renderer |
+| `assets/talim-3d/` | The 3D guide: bodies, poses, equipment and drawing |
+| `lib/figure/` | Shows the 3D guide and tells it what to do |
 | `lib/screens/` | Onboarding, today, workout, finished, calendar, profile |
 
-To add an exercise, give it the same id in `moves.dart` and `figure/motions.dart`,
-then use it in `plan.dart`. The tests check that every id has both.
+`body-data.js` and `talim-3d.js` come from the Talim design. Copy new versions
+over them as they are. `stage.js` connects them to the app. On iOS and Android
+the guide runs in a web view (`stage.html`); on the web it runs in the page.
 
-The 3D guide is drawn with `Canvas.drawVertices`, so it needs no GPU plugin.
+To add an exercise, it has to be in `talim-3d.js` first. Then add the same id to
+`moves.dart` and use it in `plan.dart`. The tests check that the ids match.
 
 `SHOTS=/some/folder flutter test` saves a picture of every screen.
 

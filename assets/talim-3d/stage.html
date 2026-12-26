@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Talim 3D</title>
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script src="body-data.js"></script>
+<script src="talim-3d.js"></script>
+<script src="stage.js"></script>
+<script>
+var stage;
+function say(message) { Talim.postMessage(message); }
+function begin(json) { stage = TalimStage.create(document.getElementById('stage'), json, say); }
+say(JSON.stringify(window.GYM && window.GYMBODY ? { loaded: true } : { failed: true }));
+</script>
+</body>
+</html>

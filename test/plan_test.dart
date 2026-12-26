@@ -1,10 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talim/data/moves.dart';
 import 'package:talim/data/plan.dart';
 import 'package:talim/data/user.dart';
-import 'package:talim/figure/body.dart';
-import 'package:talim/figure/figure_stage.dart';
-import 'package:talim/figure/motions.dart';
 
 UserProfile person({int age = 28, int level = 1, Training kind = Training.gym, Gender gender = Gender.female, int? kg = 60, int cm = 165}) {
   final n = DateTime.now();
@@ -24,6 +23,12 @@ Iterable<UserProfile> everyone() sync* {
     }
   }
 }
+
+/// Every movement the 3D engine can show.
+final engine = File('assets/talim-3d/talim-3d.js').readAsStringSync();
+final motions = {
+  for (final m in RegExp(r'^(\w+):\{', multiLine: true).allMatches(engine)) m[1]!,
+};
 
 void main() {
   test('every profile gets seven complete days', () {
@@ -53,7 +58,7 @@ void main() {
       if (u.age < 18) expect(ids.intersection(barbellMoves), isEmpty);
       if (u.age < 13) expect(items.every((x) => x.kg == null), isTrue);
       if (u.age >= 50) expect(ids, isNot(contains('jacks')));
-      if (u.age >= 65) expect(ids.intersection({'jacks', 'pushup', 'plank', 'yogaplank', 'boat', 'downdog'}), isEmpty);
+      if (u.age >= 65) expect(ids.intersection({'jacks', 'pushup', 'plank', 'boat', 'dog', 'cobra', 'crunch'}), isEmpty);
     }
   });
 
@@ -62,6 +67,40 @@ void main() {
       final plan = makePlan(u);
       expect(plan.where((d) => d.yoga && !d.isRest), isNotEmpty);
       expect(plan.where((d) => !d.yoga && !d.isRest), isNotEmpty);
+    }
+  });
+
+  test('yoga follows the design for age and level', () {
+    List<String> ids(List<Item> l) => [for (final x in l) x.id];
+    final adult = makePlan(person(kind: Training.yoga));
+    expect(adult.map((d) => d.focus), ['Strong and steady', 'Balance', 'Open hips and back', 'Slow stretch', 'Strong and steady', 'Slow stretch', 'Rest and breathe']);
+    expect(ids(adult[1].work), ['mountain', 'tree', 'warrior2', 'triangle', 'dog']);
+    expect(adult[1].work.map((x) => x.dose), ['3 × 30 s', '3 × 30 s each side', '3 × 30 s each side', '3 × 30 s each side', '3 × 30 s']);
+    expect(adult[1].phases.map((p) => p.name), ['Settle in', 'Poses', 'Relax']);
+    expect(makePlan(person(age: 11, kind: Training.yoga))[0].focus, 'Animal yoga');
+    // Nothing on the floor for seniors.
+    final floor = {'seat', 'catcow', 'twist', 'child', 'savasana', 'dog', 'cobra', 'boat', 'plank', 'bridge'};
+    for (var level = 0; level < 3; level++) {
+      for (final d in makePlan(person(age: 70, level: level, kind: Training.yoga))) {
+        expect({for (final s in d.steps) s.item.id}.intersection(floor), isEmpty);
+      }
+    }
+  });
+
+  test('both rests with yoga on Sunday', () {
+    final sunday = makePlan(person(kind: Training.both))[6];
+    expect(sunday.yoga && sunday.isRest, isTrue);
+  });
+
+  test('starting weights use steps the equipment has', () {
+    expect(startingWeight(person(), 'bench'), 22.5);
+    expect(startingWeight(person(kg: null), 'bench'), 20);
+    expect(startingWeight(person(), 'squat'), isNull);
+    for (final u in everyone()) {
+      for (final id in moves.keys) {
+        final kg = startingWeight(u, id);
+        if (kg != null) expect(kg % weightStep(id), 0, reason: '$id for ${u.kg} kg');
+      }
     }
   });
 
@@ -81,18 +120,15 @@ void main() {
     expect(validBirthDate(1, 1, 2030, now: DateTime(2026)), isNull);
   });
 
-  test('every pose solves to real numbers above the floor', () {
-    final low = <String>{};
-    for (final e in motions.entries) {
-      for (var k = 0; k <= 10; k++) {
-        final j = solvePose(e.value.at(k / 10, k / 10), female: k.isEven);
-        for (final p in [...j.hand, ...j.elbow, ...j.foot, ...j.knee, j.head]) {
-          expect(p.x.isFinite && p.y.isFinite && p.z.isFinite, isTrue, reason: e.key);
-          if (p.y <= 0) low.add('${e.key} at $k: ${p.y}');
-        }
-        expect(buildScene(e.key, phase: k / 10, flip: true).solids, isNotEmpty);
+  test('the app and the 3D engine know the same exercises and muscles', () {
+    final coached = {for (final m in RegExp(r"^(\w+):mv\('[^']", multiLine: true).allMatches(engine)) m[1]!};
+    expect(moves.keys.toSet(), coached);
+    expect(motions, containsAll({...moves.keys, 'idle', 'measure'}));
+    final muscles = RegExp("const MUS=\\[(.*?)\\]").firstMatch(engine)![1]!;
+    for (final m in moves.values) {
+      for (final x in m.muscles) {
+        expect(muscles, contains("'$x'"));
       }
     }
-    expect(low, isEmpty);
   });
 }
