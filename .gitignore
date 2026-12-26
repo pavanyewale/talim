@@ -22,6 +22,8 @@ doc/api/
 # project includes source files written in JavaScript.
 *.js
 !assets/talim-3d/*.js
+!tool/bodies/*.js
+tool/bodies/.cache/
 *.js_
 *.js.deps
 *.js.map

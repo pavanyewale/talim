@@ -30,9 +30,13 @@ own signing keys. The Android release build is signed with the debug key.
 | `lib/figure/` | Shows the 3D guide and tells it what to do |
 | `lib/screens/` | Onboarding, today, workout, finished, calendar, profile |
 
-`body-data.js` and `talim-3d.js` come from the Talim design. Copy new versions
-over them as they are. `stage.js` connects them to the app. On iOS and Android
-the guide runs in a web view (`stage.html`); on the web it runs in the page.
+`talim-3d.js` came from the Talim design and has been improved here since, so do
+not copy a design export over it. `body-data.js` holds the two bodies. They are
+built from MakeHuman shapes (CC0, free for any use) by `tool/bodies/make.sh`; edit
+`relief.js` there for muscle definition, `RECIPE` in `mesh.js` for build and
+`joints.js` for how the skin follows the joints. After changing a movement, run
+`node tool/bodies/motion.js`: it fails if any joint snaps between frames.
+`stage.js` connects them to the app. On iOS and Android the guide runs in a web view (`stage.html`); on the web it runs in the page.
 
 To add an exercise, it has to be in `talim-3d.js` first. Then add the same id to
 `moves.dart` and use it in `plan.dart`. The tests check that the ids match.

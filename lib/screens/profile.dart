@@ -5,6 +5,7 @@ import '../data/store.dart';
 import '../data/user.dart';
 import '../figure/figure_stage.dart';
 import '../ui.dart';
+import 'figure_view.dart';
 import 'onboarding.dart';
 
 enum _Field {
@@ -55,6 +56,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _saved = true);
   }
 
+  void _fullScreen(UserProfile user) => Navigator.of(context).push(page<void>(FigureViewScreen(female: user.gender == Gender.female)));
+
   Future<void> _delete() async {
     final store = StoreScope.read(context);
     final yes = await showDialog<bool>(
@@ -101,7 +104,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             SizedBox(
               height: stageHeight(context, 200),
-              child: FigureStage(id: 'idle', label: 'Your 3D guide. Drag to turn it.', female: user.gender == Gender.female),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  FigureStage(id: 'idle', label: 'Your 3D guide. Drag to turn it.', female: user.gender == Gender.female, onTap: () => _fullScreen(user)),
+                  Positioned(
+                    right: 16,
+                    bottom: 12,
+                    child: IconTap(Glyph.expand, label: 'See full screen', color: C.white, onTap: () => _fullScreen(user)),
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: Sheet(

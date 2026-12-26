@@ -48,6 +48,9 @@ window.TalimStage = {
       drag: function (type, x, y) {
         if (on[type]) on[type]({ clientX: x, clientY: y, pointerId: 1, stopPropagation: function () {} });
       },
+      // Zooms by a factor around the point x, y and moves by dx, dy, all in screen units. soft glides there.
+      zoom: function (by, x, y, dx, dy, soft) { view.zoom(by, x, y, dx, dy, soft); },
+      fit: function () { view.zoom(undefined, 0, 0, 0, 0, true); },
       destroy: function () { clearTimeout(timer); view.destroy(); }
     };
   }

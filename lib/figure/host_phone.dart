@@ -71,6 +71,12 @@ class _WebViewHost implements StageHost {
   void drag(String type, Offset at) => _run('stage.drag("$type", ${at.dx}, ${at.dy})');
 
   @override
+  void zoom(double by, Offset at, Offset move, {bool soft = false}) => _run('stage.zoom($by, ${at.dx}, ${at.dy}, ${move.dx}, ${move.dy}, $soft)');
+
+  @override
+  void fit() => _run('stage.fit()');
+
+  @override
   void dispose() {
     _run('stage.destroy()');
     _gone = true;
@@ -86,6 +92,12 @@ class _NoHost implements StageHost {
 
   @override
   void drag(String type, Offset at) {}
+
+  @override
+  void zoom(double by, Offset at, Offset move, {bool soft = false}) {}
+
+  @override
+  void fit() {}
 
   @override
   void dispose() {}

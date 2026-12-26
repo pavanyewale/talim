@@ -249,7 +249,7 @@ double stageHeight(BuildContext context, double design) {
   return (design + spare * .55).clamp(design * .5, design * 1.35);
 }
 
-enum Glyph { back, close, left, right, calendar, person, chevron, check }
+enum Glyph { back, close, left, right, calendar, person, chevron, check, plus, minus, expand }
 
 /// Line icons from the design, drawn on a 22-unit grid.
 class GlyphIcon extends StatelessWidget {
@@ -288,6 +288,16 @@ class _GlyphPainter extends CustomPainter {
         line(const [Offset(17, 5), Offset(5, 17)]);
       case Glyph.check:
         line(const [Offset(3, 11.5), Offset(8.5, 17), Offset(19, 5)]);
+      case Glyph.plus:
+        line(const [Offset(4, 11), Offset(18, 11)]);
+        line(const [Offset(11, 4), Offset(11, 18)]);
+      case Glyph.minus:
+        line(const [Offset(4, 11), Offset(18, 11)]);
+      case Glyph.expand:
+        line(const [Offset(12.5, 4), Offset(18, 4), Offset(18, 9.5)]);
+        line(const [Offset(9.5, 18), Offset(4, 18), Offset(4, 12.5)]);
+        line(const [Offset(18, 4), Offset(13, 9)]);
+        line(const [Offset(4, 18), Offset(9, 13)]);
       case Glyph.calendar:
         canvas.drawRRect(RRect.fromLTRBR(3, 4.5, 19, 19, const Radius.circular(3)), p);
         line(const [Offset(3, 9.5), Offset(19, 9.5)]);

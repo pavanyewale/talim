@@ -12,5 +12,11 @@ abstract interface class StageHost {
   /// Sends the current settings.
   void update();
   void drag(String type, Offset at);
+
+  /// Zooms by a factor around [at] and moves the figure by [move]. [soft] glides there.
+  void zoom(double by, Offset at, Offset move, {bool soft = false});
+
+  /// Back to the whole figure.
+  void fit();
   void dispose();
 }

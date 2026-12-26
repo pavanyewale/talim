@@ -118,6 +118,14 @@ void runFlows(String name, Size size) {
     await t.tap(icon('Your profile'));
     await settle(t);
     await shot(t, '$name-10-profile');
+    await t.tap(icon('See full screen'));
+    await settle(t);
+    await shot(t, '$name-10b-full-screen');
+    await t.tap(icon('Zoom in'));
+    await tap(t, 'Reset');
+    await t.tap(icon('Close full screen'));
+    await settle(t);
+    expect(find.text('Level'), findsOneWidget);
     await tap(t, 'Level');
     await tap(t, 'Pro');
     await shot(t, '$name-11-edit');

@@ -15,6 +15,8 @@ external _Stage _create(web.HTMLElement canvas, String settings, JSFunction say)
 extension type _Stage(JSObject _) implements JSObject {
   external void update(String settings);
   external void drag(String type, double x, double y);
+  external void zoom(double by, double x, double y, double dx, double dy, bool soft);
+  external void fit();
   external void destroy();
 }
 
@@ -71,6 +73,12 @@ class _PageHost implements StageHost {
 
   @override
   void drag(String type, Offset at) => _stage?.drag(type, at.dx, at.dy);
+
+  @override
+  void zoom(double by, Offset at, Offset move, {bool soft = false}) => _stage?.zoom(by, at.dx, at.dy, move.dx, move.dy, soft);
+
+  @override
+  void fit() => _stage?.fit();
 
   @override
   void dispose() {
